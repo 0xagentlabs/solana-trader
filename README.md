@@ -4,13 +4,19 @@ Privy 用户嵌入式 Solana 钱包 + Jupiter Swap V2 的交易信号原型。We
 
 **这是主网交易原型，不是已经过实盘验证或生产审计的系统。** 当前使用 Jupiter 主网 API，信号可以真实花费钱包资产和手续费。先用小额钱包和严格策略验证。
 
-## 准备
+## 配置来源
 
-1. 在 [Privy Dashboard](https://dashboard.privy.io) 创建应用，配置登录方式、允许的域名和 Solana embedded wallet。取得 App ID、App Secret 和 JWT verification public key。
-2. 在 Privy 创建 P-256 authorization key / key quorum，记录 quorum ID 和私钥。创建并测试适用于该 signer 的 Solana policy，记录 policy ID。应用要求设置 policy ID，但并不能保证你创建的策略足够严格；尤其要确认 Privy 对 `signTransaction` 和你选择的 Jupiter 路由的实际约束，避免允许任意签名。Privy 文档：[配置 signers](https://docs.privy.io/wallets/using-wallets/signers/configure-signers)、[添加 signer](https://docs.privy.io/wallets/using-wallets/signers/add-signers)、[Solana 签名](https://docs.privy.io/wallets/using-wallets/solana/sign-a-transaction)。
-3. 建议在 [Jupiter Developer Portal](https://developers.jup.ag/portal) 获取 API key。[Swap V2](https://developers.jup.ag/docs/swap/order-and-execute) 的 `/order`、`/execute` 默认访问主网。
-4. 复制 `.env.example` 为 `.env` 并填写。`PRIVY_VERIFICATION_KEY` 可填写 PEM 并用字面 `\n` 表示换行；`PRIVY_AUTHORIZATION_KEY` 支持 Privy 的 `wallet-auth:` + PKCS#8 Base64 或 PEM（换行同样可写 `\n`）。对包含 `\n` 的值用单引号包住。不要把 `.env`、私钥或数据库提交到版本库。用户钱包私钥不进入本服务。
-5. `MAX_INPUT_AMOUNT` 是每笔输入代币的**最小单位**整数，不区分 mint：例如对 SOL，`10000000` 是 0.01 SOL；对 6 位小数代币则是 10 个代币。它不是统一价值或 USD 限额，也不是日累计限额，务必另外设置 Privy policy 和外部风险控制。
+1. 登录 [Privy Dashboard](https://dashboard.privy.io)，创建应用，配置登录方式、允许的域名和 Solana embedded wallet。
+2. 在 **Configuration → App settings → Basics** 获取 `PRIVY_APP_ID`。同页 **API keys → New secret** 创建 `PRIVY_APP_SECRET`；本项目需要调用钱包签名接口，应选择 **Full access**。生成后安全保存，丢失需重新生成。参见 [App secrets 文档](https://docs.privy.io/basics/get-started/dashboard/app-secrets)。
+3. 在应用设置中找到 **Verification key**，复制用于验证用户 access token 的 PEM 公钥，填写 `PRIVY_VERIFICATION_KEY`。轮换验证公钥后也要更新这里；它不同于 authorization key。
+4. 在 **Wallet infrastructure → Authorization keys → Create new key** 创建 signer。创建窗口显示的 **Key quorum ID** 填入 `PRIVY_SIGNER_ID`；对应的 P-256 私钥填入 `PRIVY_AUTHORIZATION_KEY`。安全保存私钥，Privy 无法恢复。参见 [配置 signers](https://docs.privy.io/wallets/using-wallets/signers/configure-signers)。
+5. 在 **Wallet infrastructure → Policies** 创建 Solana policy，将 Policy ID 填入 `PRIVY_POLICY_ID`。确认策略适用于该 signer，并测试其对 Solana `signTransaction` 与所选 Jupiter 路由的实际约束。填写 ID 不代表策略足够严格，避免允许任意签名。参见 [Privy policies](https://docs.privy.io/controls/policies/overview)、[添加 signer](https://docs.privy.io/wallets/using-wallets/signers/add-signers)。
+6. `MAX_INPUT_AMOUNT` 是每笔输入代币的**最小单位**正整数，不区分 mint。例如 `10000000` 是 0.01 SOL，对 6 位小数代币则是 10 个代币；它不是 USD 限额，也不是日累计限额。请按交易场景设置，并另设 Privy policy 和外部风险控制。
+7. 可选：在 [Jupiter Developer Portal](https://developers.jup.ag/portal) 获取 `JUPITER_API_KEY` 并写入 `.env`；可获得更高请求限额。[Swap V2](https://developers.jup.ag/docs/swap/order-and-execute) 的 `/order`、`/execute` 默认访问主网。
+
+启动程序时，如必填项缺失且输入来自交互终端，将提示填写缺失项，已有值不会被询问。App Secret 和 authorization key 输入时不回显；Verification key 可粘贴多行 PEM，authorization key 使用 Privy 的 `wallet-auth:` 格式，或将 PEM 换行写成字面 `\n` 后以单行输入。所有必填项输入完成后，程序将值写入当前目录的 `.env`，权限设为 `0600`，然后继续启动；中途取消不会保存本次输入。验证仅检查格式，不能证明密钥与应用、signer 或 policy 匹配。可选的 Jupiter API key 需手动填写。
+
+也可手动复制 `.env.example` 为 `.env` 并编辑，或使用环境变量。手动填写多行 PEM 时，用字面 `\n` 表示换行，并用单引号包住整个值。不要把 App Secret、authorization 私钥、`.env` 或数据库提交到版本库；用户钱包私钥不进入本服务。
 
 ## 启动
 
@@ -18,7 +24,7 @@ Privy 用户嵌入式 Solana 钱包 + Jupiter Swap V2 的交易信号原型。We
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/0xagentlabs/solana-trader/main/install.sh | sh
-# 编辑当前目录的 .env，然后运行：
+# 启动后按提示填写缺失的必填配置：
 ~/.local/bin/signal-desk
 ```
 
@@ -33,13 +39,11 @@ INSTALL_FROM_SOURCE=1 ./install.sh
 源码构建需要 Go 1.24+、Node.js 22+、npm 和 make。
 
 ```sh
-# 创建私有配置；若 .env 已存在，此命令会拒绝覆盖。
-(umask 077; set -C; cat .env.example > .env)
-# 编辑 .env 后：
+# 启动后按提示填写缺失的必填配置。
 make run
 ```
 
-打开 `http://127.0.0.1:8080`。二进制和 `go run ./cmd/server` 启动时自动读取**当前工作目录**的 `.env`；从其他目录启动时，需要切换到配置所在目录。已有进程环境变量优先，`.env` 不存在时跳过，格式错误或读取失败时停止启动。`.env` 使用 dotenv 格式，不执行 shell 命令；`--version` 不加载配置。`make run` 构建并运行自带前端的二进制，也可以通过环境变量提供配置，运行 `make build` 生成 `bin/signal-desk`。前端开发时运行 `cd web && npm run dev`，Vite 将 `/api` 代理到 `127.0.0.1:8080`；后端需同时运行。源码开发使用 `go run ./cmd/server` 时，从 `web/dist` 加载页面；设置 `WEB_DIR` 可显式指定静态文件目录并覆盖内嵌页面。
+打开 `http://127.0.0.1:8080`。二进制和 `go run ./cmd/server` 启动时自动读取**当前工作目录**的 `.env`；从其他目录启动时，需要切换到配置所在目录。已有进程环境变量优先；`.env` 不存在或必填项缺失时，在交互终端启动配置向导，非交互环境列出缺失项并退出。`.env` 格式错误或读取失败时停止启动。`.env` 使用 dotenv 格式，不执行 shell 命令；`--version` 不加载配置。`make run` 构建并运行自带前端的二进制，也可以通过环境变量提供配置，运行 `make build` 生成 `bin/signal-desk`。前端开发时运行 `cd web && npm run dev`，Vite 将 `/api` 代理到 `127.0.0.1:8080`；后端需同时运行。源码开发使用 `go run ./cmd/server` 时，从 `web/dist` 加载页面；设置 `WEB_DIR` 可显式指定静态文件目录并覆盖内嵌页面。
 
 ## 构建与发布
 
