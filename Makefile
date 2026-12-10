@@ -34,7 +34,7 @@ build: bundle
 	./scripts/build.sh bin/signal-desk
 
 run: build
-	@if [ -f .env ]; then set -a; . ./.env; set +a; fi; exec ./bin/signal-desk
+	./bin/signal-desk
 
 test:
 	go test -race ./...

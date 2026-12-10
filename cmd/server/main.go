@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -13,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/joho/godotenv"
 	"golang.org/x/mod/semver"
 )
 
@@ -22,6 +24,9 @@ func main() {
 	if *showVersion {
 		fmt.Printf("signal-desk %s (commit %s, built %s)\n", version.Version, version.Commit, version.BuildDate)
 		return
+	}
+	if err := loadEnv(); err != nil {
+		log.Fatalf("load .env: %v", err)
 	}
 	c := app.Config{AppID: app.Env("PRIVY_APP_ID"), AppSecret: app.Env("PRIVY_APP_SECRET"), VerificationKey: app.Env("PRIVY_VERIFICATION_KEY"), AuthorizationKey: app.Env("PRIVY_AUTHORIZATION_KEY"), SignerID: app.Env("PRIVY_SIGNER_ID"), PolicyID: app.Env("PRIVY_POLICY_ID"), JupiterKey: app.Env("JUPITER_API_KEY"), DBPath: app.Env("DATABASE_PATH"), MaxAmount: app.Env("MAX_INPUT_AMOUNT")}
 	a, e := app.New(c)
@@ -53,6 +58,21 @@ func main() {
 	log.Printf("signal-desk %s (commit %s, built %s); listening on %s", version.Version, version.Commit, version.BuildDate, addr)
 	go checkForUpdates()
 	log.Fatal(server.ListenAndServe())
+}
+
+func loadEnv() error {
+	err := godotenv.Load()
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		var pathErr *os.PathError
+		if errors.As(err, &pathErr) {
+			return err
+		}
+		return errors.New("invalid dotenv format")
+	}
+	return nil
 }
 
 func checkForUpdates() {

@@ -5,9 +5,43 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
+
+func TestLoadEnv(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := loadEnv(); err != nil {
+		t.Fatalf("missing .env: %v", err)
+	}
+	t.Setenv("TEST_ENV_EXISTING", "from environment")
+	t.Setenv("TEST_ENV_NEW", "")
+	if err := os.Unsetenv("TEST_ENV_NEW"); err != nil {
+		t.Fatal(err)
+	}
+	contents := "TEST_ENV_EXISTING=from-file\nTEST_ENV_NEW='line1\\nline2'\n"
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(contents), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := loadEnv(); err != nil {
+		t.Fatal(err)
+	}
+	if got := os.Getenv("TEST_ENV_EXISTING"); got != "from environment" {
+		t.Fatalf("environment precedence: %q", got)
+	}
+	if got := os.Getenv("TEST_ENV_NEW"); got != `line1\nline2` {
+		t.Fatalf("quoted value: %q", got)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("not a valid line\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := loadEnv(); err == nil || err.Error() != "invalid dotenv format" {
+		t.Fatalf("expected malformed .env error, got %v", err)
+	}
+}
 
 func TestRequestBodyReadDeadline(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

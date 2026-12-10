@@ -14,6 +14,22 @@ Privy 用户嵌入式 Solana 钱包 + Jupiter Swap V2 的交易信号原型。We
 
 ## 启动
 
+一键安装最新 GitHub Release（Linux/macOS，amd64/arm64；需要 `curl`、`tar` 和 `sha256sum` 或 `shasum`）：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/0xagentlabs/solana-trader/main/install.sh | sh
+# 编辑当前目录的 .env，然后运行：
+~/.local/bin/signal-desk
+```
+
+安装脚本校验 Release 的 SHA-256，将程序安装到 `~/.local/bin`，并在当前目录没有 `.env` 时以 `0600` 权限创建配置文件；已有配置不会被覆盖。可设置 `INSTALL_DIR` 更改程序安装目录，或下载脚本后使用 `VERSION=v1.2.3 sh install.sh` 安装指定版本。如果该目录已加入 `PATH`，也可以直接运行 `signal-desk`。安装不会启动服务。
+
+从本地源码安装当前 checkout（需要下方列出的构建工具）：
+
+```sh
+INSTALL_FROM_SOURCE=1 ./install.sh
+```
+
 源码构建需要 Go 1.24+、Node.js 22+、npm 和 make。
 
 ```sh
@@ -23,7 +39,7 @@ Privy 用户嵌入式 Solana 钱包 + Jupiter Swap V2 的交易信号原型。We
 make run
 ```
 
-打开 `http://127.0.0.1:8080`。`make run` 构建自带前端的二进制，并在存在 `.env` 时将其作为 shell 配置加载。也可以将配置通过环境变量提供，再运行 `make build` 生成 `bin/signal-desk`。前端开发时运行 `cd web && npm run dev`，Vite 将 `/api` 代理到 `127.0.0.1:8080`；后端需同时运行。源码开发使用 `go run ./cmd/server` 时，从 `web/dist` 加载页面；设置 `WEB_DIR` 可显式指定静态文件目录并覆盖内嵌页面。
+打开 `http://127.0.0.1:8080`。二进制和 `go run ./cmd/server` 启动时自动读取**当前工作目录**的 `.env`；从其他目录启动时，需要切换到配置所在目录。已有进程环境变量优先，`.env` 不存在时跳过，格式错误或读取失败时停止启动。`.env` 使用 dotenv 格式，不执行 shell 命令；`--version` 不加载配置。`make run` 构建并运行自带前端的二进制，也可以通过环境变量提供配置，运行 `make build` 生成 `bin/signal-desk`。前端开发时运行 `cd web && npm run dev`，Vite 将 `/api` 代理到 `127.0.0.1:8080`；后端需同时运行。源码开发使用 `go run ./cmd/server` 时，从 `web/dist` 加载页面；设置 `WEB_DIR` 可显式指定静态文件目录并覆盖内嵌页面。
 
 ## 构建与发布
 

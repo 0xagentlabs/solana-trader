@@ -5,6 +5,7 @@ go 1.24.4
 require (
 	github.com/cyberphone/json-canonicalization v0.0.0-20261011152517-32a48195b9b2
 	github.com/golang-jwt/jwt/v5 v5.2.2
+	github.com/joho/godotenv v1.5.1
 	golang.org/x/mod v0.19.0
 	modernc.org/sqlite v1.36.3
 )
