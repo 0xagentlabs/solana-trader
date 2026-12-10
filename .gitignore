@@ -1,0 +1,11 @@
+.env
+*.db
+*.db-shm
+*.db-wal
+web/node_modules/
+web/dist/
+web/*.tsbuildinfo
+.DS_Store
+/bin/
+/dist/
+/internal/webui/dist.zip
